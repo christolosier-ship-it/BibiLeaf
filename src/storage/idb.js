@@ -1,50 +1,96 @@
-// src/storage/idb.js — Couche IndexedDB
+import { createPlant, SCHEMA_VERSION } from '../models/plant.js';
+import { defaults } from '../utils/calc.js';
+let connection;
 
-const DB_NAME = 'bibileaf';
-const DB_VERSION = 1;
-const STORE_PLANTS = 'plants';
-const STORE_SETTINGS = 'settings';
-
-let db = null;
-
-export function openDB() {
-  if (db) return Promise.resolve(db);
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = e => {
-      const d = e.target.result;
-      if (!d.objectStoreNames.contains(STORE_PLANTS)) {
-        d.createObjectStore(STORE_PLANTS, { keyPath: 'id' });
-      }
-      if (!d.objectStoreNames.contains(STORE_SETTINGS)) {
-        d.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+function open() {
+  return connection ||= new Promise((resolve, reject) => {
+    const req = indexedDB.open('bibileaf', 1);
+    req.onupgradeneeded = () => {
+      for (const [name, keyPath] of [['plants', 'id'], ['settings', 'key']]) {
+        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name, {
+          keyPath
+        });
       }
     };
-    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-function tx(store, mode, fn) {
-  return openDB().then(d => new Promise((resolve, reject) => {
-    const t = d.transaction(store, mode);
-    const s = t.objectStore(store);
-    const req = fn(s);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  }));
+export async function read() {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['plants', 'settings']);
+    const rows = tx.objectStore('plants').getAll(),
+      prefs = tx.objectStore('settings').getAll();
+    tx.onabort = () => reject(tx.error);
+    tx.oncomplete = () => {
+      try {
+        const settings = {
+          ...defaults
+        };
+        for (const {
+          key,
+          value
+        } of prefs.result) if (Object.hasOwn(defaults, key) || key === 'revision') settings[key] = value;
+        const plants = rows.result.map(p => createPlant({
+          ...p,
+          pauseStart: p.pauseStart || p.pausedAt || settings.vacationStartedAt
+        }));
+        if (new Set(plants.map(p => p.id)).size !== plants.length) throw Error('Identifiants en conflit');
+        resolve({
+          plants,
+          settings,
+          migrate: rows.result.some(p => p.schemaVersion !== SCHEMA_VERSION || typeof p.id !== 'string')
+        });
+      } catch (e) {
+        reject(e);
+      }
+    };
+  });
 }
 
-// --- Plants ---
-export const plants = {
-  getAll: () => tx(STORE_PLANTS, 'readonly', s => s.getAll()),
-  get: id => tx(STORE_PLANTS, 'readonly', s => s.get(id)),
-  put: plant => tx(STORE_PLANTS, 'readwrite', s => s.put(plant)),
-  delete: id => tx(STORE_PLANTS, 'readwrite', s => s.delete(id)),
-};
+// Toutes les écritures sont validées ensemble, y compris les paramètres.
+// La révision évite qu'un autre onglet écrase une modification récente.
 
-// --- Settings ---
-export const settings = {
-  get: key => tx(STORE_SETTINGS, 'readonly', s => s.get(key)).then(r => r?.value),
-  set: (key, value) => tx(STORE_SETTINGS, 'readwrite', s => s.put({ key, value })),
-};
+export async function save(before, plants, settings, replace = false) {
+  const db = await open();
+  const next = {
+    ...settings,
+    revision: crypto.randomUUID()
+  };
+  const old = new Map(before.plants.map(p => [p.id, p]));
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['plants', 'settings'], 'readwrite');
+    const rows = tx.objectStore('plants'),
+      prefs = tx.objectStore('settings');
+    const revision = prefs.get('revision');
+    let failure;
+    tx.oncomplete = () => resolve({
+      plants,
+      settings: next
+    });
+    tx.onabort = () => reject(failure || tx.error || Error('Enregistrement impossible'));
+    revision.onsuccess = () => {
+      try {
+        if (revision.result?.value !== before.settings.revision) throw Error('Collection modifiée dans un autre onglet. Recharge la page.');
+        if (replace) {
+          rows.clear();
+          prefs.clear();
+        }
+        for (const p of plants) {
+          if (replace || old.get(p.id) !== p) rows.put(p);
+          old.delete(p.id);
+        }
+        if (!replace) for (const id of old.keys()) rows.delete(id);
+        for (const [key, value] of Object.entries(next)) prefs.put({
+          key,
+          value
+        });
+      } catch (e) {
+        failure = e;
+        tx.abort();
+      }
+    };
+  });
+}

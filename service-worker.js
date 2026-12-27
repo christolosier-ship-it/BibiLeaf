@@ -1,93 +1,25 @@
-// BibiLeaf Service Worker
-const CACHE_NAME = 'bibileaf-v2.0.2';
-const ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './app.js',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './src/storage/idb.js',
-  './src/models/plant.js',
-  './src/utils/date.js',
-  './src/utils/calc.js',
-  './src/utils/html.js',
-  './src/ui/icons.js',
-  './src/ui/components/card.js',
-  './src/ui/components/form.js',
-  './src/ui/components/modal.js',
-  './src/ui/components/sheet.js',
-  './src/ui/components/calendar.js',
-  './src/import-export/xlsx.js',
-  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
-];
-
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => Promise.allSettled(ASSETS.map(asset => cache.add(asset))))
-  );
+const CACHE = 'bibileaf-v3.0.0';
+const FILES = ['./', './index.html', './manifest.json', './styles.css', './app.js', './boot.js', './icons/icon-192.png', './icons/icon-512.png', './icons/garden.webp', './src/models/plant.js', './src/storage/idb.js', './src/platform.js', ...['date', 'html', 'calc'].map(x => './src/utils/' + x + '.js'), ...['tools', 'common', 'editor', 'photo', 'views'].map(x => './src/ui/' + x + '.js'), ...['actions', 'zip', 'xlsx', 'backup'].map(x => './src/import-export/' + x + '.js')];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, {
+  cache: 'reload'
+}))))));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const key of await caches.keys()) if (key.startsWith('bibileaf-') && key !== CACHE) await caches.delete(key);
+  await self.clients.claim();
+})()));
+self.addEventListener('message', e => {
+  if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key.startsWith('bibileaf-') && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    return (await cache.match(e.request.mode === 'navigate' ? './index.html' : e.request, {
+      ignoreSearch: true
+    })) || fetch(e.request);
+  })());
 });
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-self.addEventListener('fetch', event => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
-    event.respondWith(networkFirst(request, './index.html'));
-    return;
-  }
-
-  event.respondWith(cacheFirst(request));
-});
-
-async function networkFirst(request, fallbackUrl) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) await cache.put(request, response.clone());
-    return response;
-  } catch (error) {
-    const cached = await caches.match(request);
-    return cached || caches.match(fallbackUrl);
-  }
-}
-
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) await cache.put(request, response.clone());
-    return response;
-  } catch (error) {
-    return Response.error();
-  }
-}
-
-// Notifications locales
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  event.waitUntil(clients.openWindow(self.registration.scope));
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow(self.registration.scope));
 });

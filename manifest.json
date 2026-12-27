@@ -5,8 +5,8 @@
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#f0f7ee",
-  "theme_color": "#5a9a6f",
+  "background_color": "#faf7ef",
+  "theme_color": "#214f40",
   "orientation": "any",
   "icons": [
     {
@@ -27,5 +27,5 @@
     "utilities"
   ],
   "lang": "fr",
-  "version": "2.0.2"
+  "version": "3.0.0"
 }

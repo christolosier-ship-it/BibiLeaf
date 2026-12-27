@@ -1,214 +1,47 @@
-<div align="center">
-  <img src="icons/icon-512.png" alt="Logo BibiLeaf" width="128" height="128">
+# BibiLeaf 🌿
 
-  # BibiLeaf
+Carnet botanique installable, en français et sans compte. L’application fonctionne en local après un premier chargement en ligne. Elle ne contient ni dépendance distante ni synchronisation entre appareils.
 
-  **Le carnet de soins doux pour vos plantes d’intérieur.**
+## Démarrer
 
-  Une Progressive Web App locale, simple et installable, pour savoir quoi faire aujourd’hui, suivre chaque plante et ne plus laisser un arrosage disparaître dans la jungle du quotidien.
+Publier la racine sur un hébergement statique HTTPS ou lancer localement avec Python.
 
-  [![Version](https://img.shields.io/badge/version-2.0.2-5a9a6f)](manifest.json)
-  [![PWA](https://img.shields.io/badge/PWA-installable-6fae7b)](manifest.json)
-  [![Offline](https://img.shields.io/badge/offline-ready-3f7f57)](service-worker.js)
-  [![Langue](https://img.shields.io/badge/langue-français-8bbd94)](#)
-  [![Licence](https://img.shields.io/badge/licence-non%20définie-lightgrey)](#licence)
-</div>
-
----
-
-## À propos
-
-BibiLeaf centralise les routines d’entretien des plantes dans une interface mobile-first. L’application calcule les prochains soins, signale les retards et conserve les données directement dans le navigateur grâce à IndexedDB.
-
-Aucun compte, aucun serveur et aucune synchronisation distante ne sont nécessaires. Une fois chargée, l’application peut continuer à fonctionner hors ligne.
-
-## Fonctionnalités
-
-- Tableau **Aujourd’hui** avec soins en retard, à faire, à configurer et à venir
-- Fiches plantes avec nom, espèce, pièce, photo, notes et état de santé
-- Suivi de plusieurs routines de soins par plante
-- Timeline des événements d’entretien
-- Recherche, filtres par statut et regroupement par pièce
-- **Mode hiver** manuel ou automatique
-- **Mode vacances** pour suspendre temporairement les échéances
-- Suggestions de profils de soins
-- Import, export et modèle au format Excel
-- Sauvegarde locale dans IndexedDB
-- Migration automatique des anciennes données
-- Installation sur smartphone, tablette ou ordinateur comme une application
-- Cache hors ligne via Service Worker
-- Notifications locales lorsque le navigateur les autorise
-
-## Captures d’écran
-
-> Les captures d’écran ne sont pas encore versionnées dans le dépôt.
->
-> Pour enrichir cette section, ajoutez par exemple des images dans `docs/screenshots/`, puis référencez-les ici.
-
-## Installation
-
-### Utilisation directe
-
-BibiLeaf est une application web statique. Elle peut être publiée sur GitHub Pages, Netlify, Cloudflare Pages ou tout autre hébergement capable de servir des fichiers HTML, CSS et JavaScript.
-
-### Lancement local
-
-Le Service Worker et les modules JavaScript nécessitent un serveur HTTP local. Ouvrir directement `index.html` avec le protocole `file://` peut empêcher certaines fonctions de marcher correctement.
-
-Avec Python :
-
-```bash
-git clone https://github.com/christolosier-ship-it/BibiLeaf.git
-cd BibiLeaf
+```sh
 python -m http.server 8080
 ```
 
-Puis ouvrez :
+Ouvrir [localhost:8080](http://localhost:8080). Sur iPhone ou iPad, ouvrir l’adresse HTTPS dans Safari et utiliser le menu de partage pour ajouter BibiLeaf à l’écran d’accueil. Utiliser un navigateur récent pour les boîtes de dialogue natives, les notifications et la décompression des classeurs.
 
-```text
-http://localhost:8080
-```
+## Utilisation
 
-Avec Node.js :
+- **Aujourd’hui** regroupe les routines par plante. La tournée permet de cocher les soins réellement effectués. « Détail » accepte une dose ponctuelle. « Terre humide » propose un nouveau contrôle dans deux jours, sans enregistrer d’arrosage.
+- **Plantes** permet la recherche et la création en quatre étapes. La fiche contient le journal, les photos, les observations de croissance et de santé, les boutures et les routines. Les profils sont des suggestions à adapter aux conditions réelles.
+- **Agenda** distingue les soins enregistrés des prévisions. Les projections supposent que le soin sera fait à la date prévue. Les retards figurent aujourd’hui. La correction d’une date ne crée pas un deuxième soin.
+- **Pièces** donne accès aux plantes d’un même endroit.
+- **Atelier** contient huit fiches botaniques, les statistiques, la fiche de garde à personnaliser, les modes hiver et vacances, les imports et les sauvegardes. Les volumes reconnus dans le journal sont en ml, cl ou l.
 
-```bash
-npx serve .
-```
+Les pauses individuelles et globales suspendent les délais sans déplacer les dernières réalisations. Le mode hiver manuel ou automatique s’applique en priorité. Sans intervalle hivernal spécifique, le délai d’une routine sensible est multiplié par 1,5 et arrondi à l’entier inférieur. Les quatre intervalles saisonniers facultatifs suivent l’hémisphère nord.
 
-## Installation en tant qu’application
+## Données et sauvegardes
 
-1. Ouvrez BibiLeaf dans un navigateur compatible.
-2. Utilisez l’action **Installer l’application** ou **Ajouter à l’écran d’accueil**.
-3. Lancez ensuite BibiLeaf depuis son icône, comme une application classique.
+Les photos et les fiches sont stockées dans IndexedDB sur cet appareil. Garder la même adresse, le même navigateur et le même contexte d’installation pour retrouver la collection. Une suppression des données locales peut l’effacer. Fermer les anciens onglets avant la mise à jour. La V3 convertit les fiches V1 et V2 dans la même base. Le journal commence à la mise à jour, les anciens soins non enregistrés ne peuvent pas être reconstitués.
 
-L’installation repose sur `manifest.json` et `service-worker.js`.
+| Format | Usage | Limites |
+|---|---|---|
+| .bibileaf | Sauvegarde complète ZIP avec collection.json et photos | Non chiffrée, à garder dans un espace privé. Limite de 500 Mo et mémoire disponible sur l’appareil |
+| .json | Échange texte V1 à V3 | Sans photos. Les photos locales correspondant aux mêmes identifiants sont réutilisées |
+| .xlsx | Édition simple des champs et des huit routines standard | Les routines libres, intervalles saisonniers, photos et journaux restent sur l’appareil pour les identifiants connus |
+| .ics | Import dans un agenda sur 30 jours avec alarmes proposées | Instantané sans synchronisation. Les rappels dépendent de l’agenda |
+| .txt | Fiche de garde modifiable | Prévisions sans la pause collective |
 
-## Données et confidentialité
+Une restauration JSON ou .bibileaf remplace la collection et ses réglages après contrôle et confirmation. Faire une sauvegarde complète avant toute restauration. Les écritures sont transactionnelles. En cas de conflit entre onglets, recharger avant de recommencer.
 
-Les données sont stockées localement dans le navigateur avec IndexedDB.
+Pour Excel, partir de l’export ou du modèle, garder les titres et l’ordre des colonnes de la première feuille. Utiliser des valeurs simples, sans formules. Un ID identique modifie une fiche, un ID absent en crée une. Les cellules vides conservent les valeurs locales. Les dates au format AAAA-MM-JJ sont recommandées. Le champ « Soins actifs » contient les codes séparés par des virgules ou « aucun ». Le champ « Engrais activé » est prioritaire pour l’engrais. La colonne Photo URL est réservée à la compatibilité V2 et ignorée.
 
-- Aucun compte utilisateur n’est requis.
-- Aucune donnée n’est envoyée vers un serveur applicatif BibiLeaf.
-- Les photos restent dans le stockage local du navigateur.
-- Effacer les données du site ou changer de navigateur peut supprimer les informations locales.
-
-Il est recommandé d’utiliser régulièrement la fonction d’export pour conserver une sauvegarde externe.
-
-## Structure du projet
-
-```text
-BibiLeaf/
-├── index.html                 # Point d’entrée et structure de l’interface
-├── app.js                     # Orchestrateur principal de l’application
-├── styles.css                 # Styles globaux et responsive design
-├── manifest.json              # Métadonnées de la PWA
-├── service-worker.js          # Cache hors ligne et notifications
-├── icons/                     # Icônes de l’application
-└── src/
-    ├── import-export/
-    │   └── xlsx.js            # Import, export et modèle Excel
-    ├── models/
-    │   └── plant.js           # Modèle de données et migrations
-    ├── storage/
-    │   └── idb.js             # Accès IndexedDB
-    ├── ui/
-    │   ├── icons.js           # Icônes SVG de l’interface
-    │   └── components/        # Cartes, formulaires, modales, timeline
-    └── utils/                 # Dates, calculs de soins et sécurité HTML
-```
-
-## Architecture
-
-BibiLeaf utilise une architecture JavaScript modulaire sans framework :
-
-- `app.js` maintient l’état global, orchestre les écrans et relie les événements utilisateur.
-- `src/models/plant.js` définit les données métier, les versions de schéma et les migrations.
-- `src/storage/idb.js` encapsule la persistance IndexedDB.
-- `src/utils/calc.js` calcule l’urgence et les prochaines échéances.
-- `src/ui/components/` contient les composants d’interface réutilisables.
-- `src/import-export/xlsx.js` gère les échanges avec les fichiers Excel.
-- `service-worker.js` assure le fonctionnement hors ligne avec une stratégie réseau prioritaire pour la navigation et cache prioritaire pour les ressources.
+Les notifications locales sont vérifiées à l’ouverture et au retour au premier plan, au maximum une fois par jour. Pour des rappels application fermée, importer le calendrier dans un agenda et y vérifier les alarmes.
 
 ## Développement
 
-Aucune étape de compilation n’est nécessaire.
+Aucune compilation. Node.js 22 ou plus récent suffit pour lancer `node --test`. Le code est réparti entre les modèles, le calcul des échéances, IndexedDB, les vues et les échanges de fichiers. Le service worker installe toutes les ressources avant de remplacer le cache. À chaque livraison, mettre à jour le nom du cache, la liste des ressources ainsi que les versions du manifeste, du modèle et de package.json.
 
-Le projet repose principalement sur :
-
-- HTML5
-- CSS3
-- JavaScript ES Modules
-- IndexedDB
-- Service Worker et Web App Manifest
-- SheetJS `xlsx` chargé depuis un CDN
-
-### Modifier l’application
-
-1. Créez une branche depuis la branche active du projet.
-2. Lancez un serveur local.
-3. Effectuez vos modifications.
-4. Vérifiez les écrans sur mobile et ordinateur.
-5. Testez l’application en ligne et hors ligne.
-6. Mettez à jour les numéros de version et le nom du cache si nécessaire.
-
-### Points à vérifier avant une livraison
-
-- Ajout, modification, duplication et suppression d’une plante
-- Calcul des soins en retard et à venir
-- Modes hiver manuel et automatique
-- Activation et sortie du mode vacances
-- Filtres, recherche, pièces et timeline
-- Import et export Excel
-- Conservation des données après rechargement
-- Migration des données existantes
-- Installation PWA
-- Mise à jour du Service Worker
-- Navigation hors ligne
-
-## Versionnement
-
-La version courante est **2.0.2**.
-
-Elle apparaît notamment dans :
-
-- le titre de `index.html`
-- `manifest.json`
-- le modèle de données
-- le nom du cache dans `service-worker.js`
-
-Lors d’une nouvelle version, ces références doivent rester cohérentes pour éviter des caches obsolètes ou des migrations incomplètes.
-
-## Contribution
-
-Les contributions sont bienvenues sous forme d’issues ou de pull requests.
-
-Avant de proposer une modification :
-
-- gardez l’application utilisable sans serveur applicatif ;
-- préservez les données locales existantes ;
-- évitez d’ajouter une dépendance lourde pour une fonction simple ;
-- maintenez une expérience mobile-first et accessible ;
-- documentez toute modification du schéma de données ;
-- actualisez le Service Worker lorsque la liste des ressources change.
-
-## Feuille de route possible
-
-- Captures d’écran et démonstration animée dans le README
-- Tests automatisés des calculs de soins
-- Export de sauvegarde complet avec stratégie documentée pour les photos
-- Audit d’accessibilité
-- Documentation détaillée du format d’import Excel
-- Internationalisation
-
-## Licence
-
-Aucune licence n’est actuellement déclarée dans le dépôt.
-
-Sans fichier de licence explicite, le code reste soumis au droit d’auteur par défaut. Ajoutez un fichier `LICENSE` avant d’autoriser formellement la réutilisation, la modification ou la redistribution du projet.
-
----
-
-<div align="center">
-  <strong>BibiLeaf</strong><br>
-  Des feuilles heureuses, sans tableau de bord façon cockpit d’avion. 🌿
-</div>
+Avant livraison, tester une ancienne collection, l’ajout avec photo, l’annulation, les pauses, un import invalide, les restaurations, un aller-retour Excel et la réouverture hors ligne. Vérifier également l’installation sur les appareils cibles.

@@ -1,5 +1,6 @@
 // src/utils/date.js — Utilitaires de dates
 
+
 export function today() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -42,18 +43,4 @@ export function addDays(date, days) {
 export function diffDays(a, b) {
   const ms = a - b;
   return Math.round(ms / 86400000);
-}
-
-/** Formatte une date en français lisible */
-export function formatDate(dateStr) {
-  if (!dateStr) return '—';
-  const d = parseDate(dateStr);
-  if (!d) return '—';
-  const diff = diffDays(d, today());
-  if (diff === 0) return "Aujourd'hui";
-  if (diff === 1) return 'Demain';
-  if (diff === -1) return 'Hier';
-  if (diff > 1 && diff < 7) return `Dans ${diff} j`;
-  if (diff < 0) return `Il y a ${Math.abs(diff)} j`;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
